@@ -5,7 +5,7 @@ export async function POST(
     { params }: { params: Promise<{questId:string}>}
 ) {
     try {
-        const {questId} = await params;
+        const {questId} = await params; 
         const quest = await prisma.quest.findUnique({
             where: {id: questId},
         });

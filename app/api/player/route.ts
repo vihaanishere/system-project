@@ -8,7 +8,6 @@ export async function GET(){
             include: {
                 attributes: true,
                 quests:{
-                    where: {status: "ACTIVE"},
                     orderBy: {createdAt:"desc"},
                 },
                 xpHistory: {

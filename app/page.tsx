@@ -38,6 +38,9 @@ export default function Dashboard(){
   const [completing, setCompleting] = useState<string | null>(null);
   const [showQuestForm, setShowQuestForm] = useState(false);
   const [editingQuest, setEditingQuest] = useState<any>(null);
+  const [filterCategory, setFilterCategory] = useState<string>("All");
+  const [filterDifficulty, setFilterDifficulty] = useState<string>("All");
+  const [showCompleted, setShowCompleted] = useState(false);
   const fetchPlayer = async () => {
     try {
       const res = await fetch("/api/player");
@@ -85,9 +88,7 @@ export default function Dashboard(){
   };
   const deleteQuest = async (questId: string) => {
     if (!confirm("Delete this quest? This cannot be undone.")){
-      if(!confirm("Delete this quest? This cannot be undone.")){
-        return;
-      }
+      return;
     }
     try {
       const res = await fetch(`/api/quest/${questId}/delete`, {
@@ -103,7 +104,8 @@ export default function Dashboard(){
     }catch (error){
       console.error("Failed to delete quest:", error);
       alert("Failed to delete quest");
-    }}
+    }
+  };
 
   const abandonQuest = async (questId: string) => {
     if(!confirm("Abandon this quest? You wont be recieve any XP.")){
@@ -124,25 +126,33 @@ export default function Dashboard(){
     console.error("Failed to abandon quest:", error);
     alert("Failed to abandon quest");
   }
-}
-  
+};
 
   useEffect(() => {
     fetchPlayer();
   }, []);
+
+  const filteredQuests = player?.quests.filter((quest) => {
+    if(!showCompleted && quest.status === "COMPLETED") return false;
+    if(showCompleted && quest.status !== "COMPLETED") return false;
+    if(filterCategory !== "All" && quest.category !== filterCategory) return false;
+    if(filterDifficulty !== "All" && quest.difficulty !== filterDifficulty) return false;
+    return true;
+  }) || [];
+
   if(loading) {
     return (
-      <div className="min-h-screen bg-grey-900 text-white flex items-center justify-center">
+      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
         <p className = "text-xl">Loading SYSTEM...</p>
       </div>
     );
   }
   if (!player){
     return (
-      <div className="min-h-screen bg-grey-900 text-white flex items-center justify-center">
+      <div className="min-h-screen bg-gray-900 text-white flex items-center justify-center">
         <div className="text-center">
           <p className="text-xl mb-4">No player found</p>
-          <p className="text-gray-400">Run: npx primsa db seed</p>
+          <p className="text-gray-400">Run: npx prisma db seed</p>
         </div>
       </div>
     );
@@ -222,11 +232,54 @@ export default function Dashboard(){
                 + New Quest
             </button>
           </div>
-          {player.quests.length === 0 ? (
-            <p className="text-gray-400">No active quests. Time to create some!</p>
+          {/* Filter Controls */}
+          <div className="flex gap-3 mb-4 flex-wrap">
+            <select
+              value={filterCategory}
+              onChange={(e) => setFilterCategory(e.target.value)}
+              className="bg-gray-700 text-white px-4 py-2 rounded border border-gray-600 focus:outline-none focus:border-blue-500"
+            >
+              <option value="All">All Categories</option>
+              <option value="DSA">DSA</option>
+              <option value="Full-Stack">Full-Stack</option>
+              <option value="College">College</option>
+              <option value="Gym">Gym</option>
+              <option value="Personal">Personal</option>
+              <option value="Reading">Reading</option>
+            </select>
+
+            <select
+              value={filterDifficulty}
+              onChange={(e) => setFilterDifficulty(e.target.value)}
+              className="bg-gray-700 text-white px-4 py-2 rounded border border-gray-600 focus:outline-none focus:border-blue-500"
+            >
+              <option value="All">All Difficulties</option>
+              <option value="Easy">Easy</option>
+              <option value="Medium">Medium</option>
+              <option value="Hard">Hard</option>
+              <option value="Epic">Epic</option>
+            </select>
+
+            <button
+              onClick={() => setShowCompleted(!showCompleted)}
+              className={`px-4 py-2 rounded font-semibold transition-colors ${
+                showCompleted
+                  ? "bg-blue-600 text-white"
+                  : "bg-gray-700 text-gray-300 hover:bg-gray-600"
+              }`}
+            >
+              {showCompleted ? "Show Active" : "Show Completed"}
+            </button>
+          </div>
+          {filteredQuests.length === 0 ? (
+            <p className="text-gray-400">
+              {showCompleted
+                ? "No completed quests yet."
+                : "No active quests. Time to create some!"}
+            </p>
           ) : (
             <div className="space-y-4">
-              {player.quests.map((quest) => (
+              {filteredQuests.map((quest) => (
                 <div
                   key={quest.id}
                   className="bg-gray-700 rounded-lg p-4 flex items-center justify-between"
